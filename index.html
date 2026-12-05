@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Password Entropy & Hash Analyzer</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 40px 16px; }
+    .box { background: #1e293b; padding: 24px; border-radius: 8px; width: 100%; max-width: 480px; border: 1px solid #334155; }
+    h2 { margin-top: 0; color: #38bdf8; }
+    input { width: 100%; padding: 10px; font-size: 16px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; }
+    .stat { margin-top: 14px; font-size: 14px; line-height: 1.6; }
+    .hash { word-break: break-all; font-family: monospace; background: #0f172a; padding: 8px; border-radius: 4px; margin-top: 6px; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Password Entropy & Hash Analyzer</h2>
+    <p style="font-size: 13px; color: #94a3b8;">100% client-side analysis — nothing is stored or transmitted.</p>
+    <input type="text" id="pwd" placeholder="Type a password to test..." oninput="analyze()">
+    <div class="stat" id="output">
+      <div><strong>Length:</strong> 0 characters</div>
+      <div><strong>Entropy:</strong> 0 bits</div>
+      <div><strong>Strength Rating:</strong> None</div>
+      <div><strong>SHA-256 Hash:</strong><div class="hash">-</div></div>
+    </div>
+  </div>
+  <script>
+    async function analyze() {
+      const val = document.getElementById("pwd").value;
+      let pool = 0;
+      if (/[a-z]/.test(val)) pool += 26;
+      if (/[A-Z]/.test(val)) pool += 26;
+      if (/[0-9]/.test(val)) pool += 10;
+      if (/[^a-zA-Z0-9]/.test(val)) pool += 32;
+
+      const entropy = val.length && pool ? Math.round(val.length * Math.log2(pool)) : 0;
+      let rating = "Very Weak";
+      if (entropy >= 80) rating = "Very Strong";
+      else if (entropy >= 60) rating = "Strong";
+      else if (entropy >= 40) rating = "Moderate";
+      else if (entropy >= 25) rating = "Weak";
+
+      let hashHex = "-";
+      if (val.length > 0) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(val));
+        hashHex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      document.getElementById("output").innerHTML = `
+        <div><strong>Length:</strong> ${val.length} characters</div>
+        <div><strong>Entropy:</strong> ${entropy} bits</div>
+        <div><strong>Strength Rating:</strong> ${val.length ? rating : "None"}</div>
+        <div><strong>SHA-256 Hash:</strong><div class="hash">${hashHex}</div></div>
+      `;
+    }
+  </script>
+</body>
+</html>
